@@ -1,0 +1,43 @@
+installer {
+    name "Meditation"
+    version "0.1.0"
+    id "org.devcentr.Meditation"
+    publisher "DevCentr"
+    description "Fast native code and text editor with warm-resident launcher and lazy structural views"
+    plugin "nsis"
+    app-kind "gui"
+    exe "meditation.exe"
+    path-mode "shim"
+    shim-scope "user"
+    updates {
+        channel "stable"
+        repo "dev-centr/meditation"
+        feed "https://github.com/dev-centr/meditation/releases/latest/download/latest.json"
+        mirror "https://devcentr.org/updates/meditation/latest.json"
+        winget-id "DevCentr.Meditation"
+    }
+    extras {
+        installDir "$LOCALAPPDATA\\Programs\\Meditation"
+        outFile "Meditation-0.1.0-windows-x64-setup.exe"
+        startMenuName "Meditation"
+        startMenuComment "Fast native code and text editor"
+        productCode "{7D1C9E42-3A5B-4F81-9E20-6B4C8D0F1A77}"
+        requestExecutionLevel "user"
+        upgradeCode "{2E8B4A10-9F6C-4C33-B145-8A7D2E9C0B55}"
+    }
+    files {
+        file "meditation.exe"
+        file "meditation.ico"
+        file "update-config.kdl"
+        file "GoogleSans.ttf"
+        file "GoogleSans-Italic.ttf"
+        file "OFL.txt"
+        file "LICENSE"
+        file "README.adoc"
+        file "VERSION"
+    }
+    shims {
+        shim "meditation" target="meditation.exe"
+        shim "medit" target="meditation.exe"
+    }
+}

@@ -1,0 +1,28 @@
+= Meditation
+:toc:
+
+Fast native Windows code and text editor built with D, `dui`/`dew`, `tgc`, and `text-engine-d`.
+
+== Key features (v0.1.0)
+
+* **Instant open & copy-on-write buffer:** Memory-maps files read-only (`MmFile` / `PAGE_READONLY`) with incremental line indexing and promotes lazily to `text-engine-d` `PieceTable` with delta Undo/Redo on the first edit.
+* **Single-instance warm-resident launcher:** Start with `--daemon` / `--warm` to keep fonts and a parked window ready; subsequent `meditation <file>` invocations pass the open request over Named Pipe (`\\.\pipe\meditation-v1-<user>`) and exit immediately.
+* **Viewport-first syntax highlighting:** Tokenizes the visible viewport synchronously before first paint and finishes the rest asynchronously across D, TypeScript/JS, JSON/JSON5, KDL/SDL, Markdown, AsciiDoc, Rust, Python, PowerShell, C/C++, HTML/CSS, and Shell.
+* **Zero-stutter soft-wrap (`Alt+Z` / `F10`):** Cached per-line wrap breaks recomputed only for visible paragraphs.
+* **Per-app UI + editor zoom:** `Ctrl++`, `Ctrl+-`, `Ctrl+0`, and `Ctrl+Wheel` apply `effective_scale = dpi_scale * user_zoom`.
+* **Read-only `--preview` mode:** Open safely for fast inspection and promote to editing with `i` or `Enter`.
+* **Lazy Tier-1 views:** `Raw` runs with zero AST cost; `Enhanced` (outline/AST via `IncrementalAstCache`), `Form`, and `DSL` load only when selected.
+
+== Build & test
+
+[source,powershell]
+----
+dub test -c unittest --compiler=ldc2
+dub build -c windowed --compiler=ldc2 --build=release
+.\meditation.exe --self-test
+.\meditation.exe --bench
+----
+
+== License
+
+See link:LICENSE[LICENSE] (`CSL-1.0-BCI`).

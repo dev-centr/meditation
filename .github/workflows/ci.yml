@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ldc-latest
+      - name: Run unit tests
+        run: dub test -c unittest --compiler=ldc2
+      - name: Build and self-test
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${RUNNER_OS}" == "Windows" ]]; then
+            dub build -c windowed --compiler=ldc2 --build=release
+            ./meditation.exe --version
+            ./meditation.exe --self-test
+          else
+            dub build -c application --compiler=ldc2 --build=release
+            ./meditation --version
+            ./meditation --headless
+          fi

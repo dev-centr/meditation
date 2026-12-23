@@ -1,0 +1,12 @@
+.dub/
+*.exe
+*.obj
+*.lib
+*.pdb
+*.res
+*.log
+dist/
+out/
+__pycache__/
+docs/_build/
+*.bak

@@ -1,0 +1,40 @@
+name "meditation"
+description "Fast native Windows code and text editor with warm-resident launcher, mmap open, soft-wrap, and lazy structural views"
+authors "DevCentr contributors"
+copyright "Copyright (c) 2026 DevCentr"
+license "CSL-1.0-BCI"
+version "0.1.0"
+
+dependency "dui" version="~>0.2.0"
+dependency "dew" version="~>0.1.23"
+dependency "tgc" version="~>0.2.0"
+dependency "text-engine-d" repository="git+https://github.com/dlang-supplemental/text-engine-d.git" version="9ed6d1d316c2bb1f43f30478f1ae08a0ff135d21"
+dependency "app-essentials" repository="git+https://github.com/dev-centr/app-essentials.git" version="ea359818b357652d000018c0b19161c1534e892d"
+
+targetType "executable"
+targetName "meditation"
+mainSourceFile "source/app.d"
+sourcePaths "source"
+importPaths "source"
+stringImportPaths "."
+
+configuration "windowed" {
+    targetType "executable"
+    mainSourceFile "source/app.d"
+    versions "MeditationWindowed" "Tgc_default"
+    lflags "/SUBSYSTEM:WINDOWS" "/ENTRY:wmainCRTStartup" platform="windows-ldc"
+    libs "user32" "gdi32" "advapi32" "shell32" "ole32" "dwmapi" "winhttp" platform="windows"
+    postBuildCommands-windows "powershell -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File scripts/set-exe-icon.ps1 -ExePath meditation.exe -IcoPath assets/icons/meditation.ico -Quiet"
+}
+
+configuration "application" {
+    targetType "executable"
+    mainSourceFile "source/app.d"
+    versions "DewHeadless" "Tgc_default"
+}
+
+configuration "unittest" {
+    targetType "executable"
+    mainSourceFile "source/app.d"
+    versions "DewHeadless" "MeditationTest" "Tgc_default"
+}

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="3 4 94 92" width="94" height="92" role="img" aria-labelledby="medGlyphTitle medGlyphDesc">
+  <title id="medGlyphTitle">Meditation</title>
+  <desc id="medGlyphDesc">Serene precision code editor mark: opposing cyan angled-bracket blades cradling a luminous vertical sage-mint cursor-beam pillar.</desc>
+  <defs>
+    <linearGradient id="medGlyphCyanL" gradientUnits="userSpaceOnUse" x1="5" y1="18" x2="34" y2="82">
+      <stop offset="0" stop-color="#38BDF8"/>
+      <stop offset="1" stop-color="#0EA5E9"/>
+    </linearGradient>
+    <linearGradient id="medGlyphCyanR" gradientUnits="userSpaceOnUse" x1="95" y1="18" x2="66" y2="82">
+      <stop offset="0" stop-color="#38BDF8"/>
+      <stop offset="1" stop-color="#0EA5E9"/>
+    </linearGradient>
+    <linearGradient id="medGlyphMint" gradientUnits="userSpaceOnUse" x1="50" y1="6" x2="50" y2="94">
+      <stop offset="0" stop-color="#6EE7B7"/>
+      <stop offset="1" stop-color="#34D399"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Left precision bracket blade -->
+  <path fill="url(#medGlyphCyanL)" d="M27.39 23.93 A3.20 3.20 0 0 1 33.00 26.03 L33.00 35.33 A3.20 3.20 0 0 1 32.21 37.43 L22.54 48.56 A2.20 2.20 0 0 0 22.54 51.44 L32.21 62.57 A3.20 3.20 0 0 1 33.00 64.67 L33.00 73.97 A3.20 3.20 0 0 1 27.39 76.07 L7.57 53.28 A5.00 5.00 0 0 1 7.57 46.72 Z"/>
+  <!-- Central luminous vertical cursor-beam pillar -->
+  <path fill="url(#medGlyphMint)" d="M50 6 A7 7 0 0 1 57 13 V87 A7 7 0 0 1 43 87 V13 A7 7 0 0 1 50 6 Z"/>
+  <!-- Right precision bracket blade -->
+  <path fill="url(#medGlyphCyanR)" d="M72.61 23.93 A3.20 3.20 0 0 0 67.00 26.03 L67.00 35.33 A3.20 3.20 0 0 0 67.79 37.43 L77.46 48.56 A2.20 2.20 0 0 1 77.46 51.44 L67.79 62.57 A3.20 3.20 0 0 0 67.00 64.67 L67.00 73.97 A3.20 3.20 0 0 0 72.61 76.07 L92.43 53.28 A5.00 5.00 0 0 0 92.43 46.72 Z"/>
+</svg>

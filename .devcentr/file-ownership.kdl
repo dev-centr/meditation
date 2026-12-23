@@ -1,0 +1,6 @@
+file-ownership {
+    app "org.devcentr.Meditation"
+    name "Meditation"
+    path "settings" kind="config" location="$LOCALAPPDATA/DevCentr/Meditation/settings.json" description="Meditation editor preferences, zoom, soft-wrap default, and changelog version state"
+    path "logs" kind="logs" location="$LOCALAPPDATA/DevCentr/Meditation/logs/meditation.log" description="Rotating diagnostic logs"
+}

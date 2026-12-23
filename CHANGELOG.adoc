@@ -1,0 +1,13 @@
+= Meditation Changelog
+
+== 0.1.0 (2026-12-23)
+
+* Initial release of Meditation on D + `dui` v0.2.0 + `dew` + `tgc` + `text-engine-d`.
+* Memory-mapped read-only fast open with copy-on-write promotion to `PieceTable` and atomic saves.
+* Single-instance warm-resident launcher (`--daemon` / `--warm`) using Windows Named Pipes (`\\.\pipe\meditation-v1-<user>`).
+* Viewport-first incremental syntax highlighting for 12+ languages.
+* Dynamic soft-wrap cache toggled via `Alt+Z` or `F10`.
+* Per-app zoom multiplier (`Ctrl++` / `Ctrl+-` / `Ctrl+0` / `Ctrl+Wheel`) on top of OS DPI scaling.
+* Read-only `--preview` mode with instant `i` / `Enter` edit promotion.
+* Lazy Tier-1 `Enhanced`, `Form`, and `DSL` views (0% overhead while in `Raw`).
+* Settings window with Updates & Diagnostics (`app-essentials`), revisitable What's new changelog, and UniConfig integration.
