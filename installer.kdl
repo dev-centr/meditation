@@ -1,6 +1,6 @@
 installer {
     name "Meditation"
-    version "0.1.0"
+    version "0.1.1"
     id "org.devcentr.Meditation"
     publisher "DevCentr"
     description "Fast native code and text editor with warm-resident launcher and lazy structural views"
@@ -18,7 +18,7 @@ installer {
     }
     extras {
         installDir "$LOCALAPPDATA\\Programs\\Meditation"
-        outFile "Meditation-0.1.0-windows-x64-setup.exe"
+        outFile "Meditation-0.1.1-windows-x64-setup.exe"
         startMenuName "Meditation"
         startMenuComment "Fast native code and text editor"
         productCode "{7D1C9E42-3A5B-4F81-9E20-6B4C8D0F1A77}"

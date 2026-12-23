@@ -3,7 +3,7 @@ description "Fast native Windows code and text editor with warm-resident launche
 authors "DevCentr contributors"
 copyright "Copyright (c) 2026 DevCentr"
 license "CSL-1.0-BCI"
-version "0.1.0"
+version "0.1.1"
 
 dependency "dui" version="~>0.2.0"
 dependency "dew" version="~>0.1.23"

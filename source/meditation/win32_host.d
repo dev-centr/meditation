@@ -543,8 +543,10 @@ final class MeditationWin32Host
         state.app.frame(0);
     }
 
-    private LRESULT handle(UINT msg, WPARAM wp, LPARAM lp) @trusted
+    private LRESULT handle(HWND h, UINT msg, WPARAM wp, LPARAM lp) @trusted
     {
+        if (hwnd is null)
+            hwnd = h;
         switch (msg)
         {
         case WM_APP_IPC:
@@ -603,11 +605,13 @@ final class MeditationWin32Host
             return 0;
         case WM_PAINT:
             {
+                if (backend is null || backend.hwnd is null)
+                    return DefWindowProcW(h, msg, wp, lp);
                 PAINTSTRUCT ps;
-                HDC dc = BeginPaint(hwnd, &ps);
+                HDC dc = BeginPaint(h, &ps);
                 renderFrame();
                 backend.blitTo(dc);
-                EndPaint(hwnd, &ps);
+                EndPaint(h, &ps);
                 return 0;
             }
         case WM_MOUSEWHEEL:
@@ -683,7 +687,7 @@ final class MeditationWin32Host
         default:
             break;
         }
-        return DefWindowProcW(hwnd, msg, wp, lp);
+        return DefWindowProcW(h, msg, wp, lp);
     }
 
     private static string mapKey(WPARAM wp) @safe pure nothrow
@@ -727,7 +731,7 @@ private extern (Windows) LRESULT wndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM 
     try
     {
         if (gActiveHost !is null)
-            return gActiveHost.handle(msg, wp, lp);
+            return gActiveHost.handle(hwnd, msg, wp, lp);
     }
     catch (Throwable)
     {
