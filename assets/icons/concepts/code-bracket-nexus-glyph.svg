@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="DevCentr">
+  <title>DevCentr — Code-Bracket Nexus (Glyph)</title>
+  <defs>
+    <linearGradient id="dcE-left" x1="-41" y1="-41" x2="27" y2="27" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#14B8A6"/>
+      <stop offset="100%" stop-color="#0D9488"/>
+    </linearGradient>
+    <linearGradient id="dcE-right" x1="-27" y1="-27" x2="41" y2="41" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0D9488"/>
+      <stop offset="100%" stop-color="#0F766E"/>
+    </linearGradient>
+    <linearGradient id="dcE-core" x1="-12" y1="-12" x2="12" y2="12" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#0D9488"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(64 64) rotate(-45)">
+    <!-- Left < chevron bracket -->
+    <path fill="url(#dcE-left)" d="M27 -41 L-31 -41 A10 10 0 0 0 -41 -31 L-41 27 L-26 12 L-26 -23 A3 3 0 0 1 -23 -26 L12 -26 Z"/>
+    <!-- Right > chevron bracket -->
+    <path fill="url(#dcE-right)" d="M-27 41 L31 41 A10 10 0 0 0 41 31 L41 -27 L26 -12 L26 23 A3 3 0 0 1 23 26 L-12 26 Z"/>
+    <!-- Central diamond hub -->
+    <rect x="-12" y="-12" width="24" height="24" rx="4" fill="url(#dcE-core)"/>
+  </g>
+</svg>

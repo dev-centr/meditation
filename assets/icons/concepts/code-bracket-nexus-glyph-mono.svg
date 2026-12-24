@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="DevCentr">
+  <title>DevCentr — Code-Bracket Nexus (Mono)</title>
+  <g transform="translate(64 64) rotate(-45)">
+    <path fill="currentColor" d="M27 -41 L-31 -41 A10 10 0 0 0 -41 -31 L-41 27 L-26 12 L-26 -23 A3 3 0 0 1 -23 -26 L12 -26 Z"/>
+    <path fill="currentColor" d="M-27 41 L31 41 A10 10 0 0 0 41 31 L41 -27 L26 -12 L26 23 A3 3 0 0 1 23 26 L-12 26 Z"/>
+    <rect x="-12" y="-12" width="24" height="24" rx="4" fill="currentColor"/>
+  </g>
+</svg>

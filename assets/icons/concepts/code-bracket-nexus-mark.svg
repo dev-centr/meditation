@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="DevCentr">
+  <title>DevCentr — Code-Bracket Nexus (Mark)</title>
+  <defs>
+    <linearGradient id="dcEm-tile" x1="0" y1="0" x2="0" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#101D24"/>
+      <stop offset="100%" stop-color="#070E12"/>
+    </linearGradient>
+    <linearGradient id="dcEm-left" x1="-41" y1="-41" x2="27" y2="27" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#14B8A6"/>
+    </linearGradient>
+    <linearGradient id="dcEm-right" x1="-27" y1="-27" x2="41" y2="41" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#14B8A6"/>
+      <stop offset="100%" stop-color="#0D9488"/>
+    </linearGradient>
+    <linearGradient id="dcEm-core" x1="-12" y1="-12" x2="12" y2="12" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5EEAD4"/>
+      <stop offset="100%" stop-color="#2DD4BF"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#dcEm-tile)"/>
+  <rect x="1.5" y="1.5" width="125" height="125" rx="26.5" fill="none" stroke="#1E3A42" stroke-width="2"/>
+  <g transform="translate(64 64) scale(0.82) rotate(-45)">
+    <path fill="url(#dcEm-left)" d="M27 -41 L-31 -41 A10 10 0 0 0 -41 -31 L-41 27 L-26 12 L-26 -23 A3 3 0 0 1 -23 -26 L12 -26 Z"/>
+    <path fill="url(#dcEm-right)" d="M-27 41 L31 41 A10 10 0 0 0 41 31 L41 -27 L26 -12 L26 23 A3 3 0 0 1 23 26 L-12 26 Z"/>
+    <rect x="-12" y="-12" width="24" height="24" rx="4" fill="url(#dcEm-core)"/>
+  </g>
+</svg>
