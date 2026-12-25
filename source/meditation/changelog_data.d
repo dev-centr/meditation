@@ -21,6 +21,24 @@ struct ChangelogRelease
 
 static immutable ChangelogRelease[] meditationChangelogReleases = [
     ChangelogRelease(
+        "0.2.0",
+        "Adds first-class Typst syntax highlighting, live split preview via typst-d, and a generic version history drawer powered by repodrive-vfsd.",
+        "GitHub",
+        "https://github.com/dev-centr/meditation/releases/tag/v0.2.0",
+        [
+            ChangelogHighlight(
+                "sparkles",
+                "Typst syntax, outline, and live preview",
+                "Open any .typ file to highlight headings, #keywords, math spans, labels, and citations alongside a cached RGBA8 split preview with flip-sides."
+            ),
+            ChangelogHighlight(
+                "zap",
+                "Generic version history drawer",
+                "Browse revisions, create checkpoints, restore safely with backups, or open your dedicated Git client via repodrive-vfsd without running git checkout."
+            ),
+        ]
+    ),
+    ChangelogRelease(
         "0.1.0",
         "Initial release of Meditation — a calm, ultra-fast native code editor with instant memory-mapped open and lazy structural views.",
         "GitHub",

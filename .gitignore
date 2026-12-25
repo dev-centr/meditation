@@ -10,3 +10,9 @@ out/
 __pycache__/
 docs/_build/
 *.bak
+# Copied into root at build time by dui / repo-drive copyFiles:
+/GoogleSans.ttf
+/GoogleSans-Italic.ttf
+/OFL.txt
+/forge-profiles.kdl
+/schema.example.kdl

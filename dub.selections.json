@@ -5,10 +5,18 @@
 		"bindbc-loader": "1.1.5",
 		"bindbc-wgpu": "0.27.0",
 		"dew": "0.1.25",
-		"dui": "0.5.1",
+		"dui": "0.7.0",
+		"forge-auth": {"version":"8640634bc5c911c31fe11f4a88c853045dc223ac","repository":"git+https://github.com/dev-centr/forge-auth.git"},
+		"kdl": "0.2.1",
+		"prohelp": "0.8.0",
 		"protorpc": "0.1.1",
+		"repo-drive": {"version":"f6c6c8954e7153935824450b9ce88fc43704b104","repository":"git+https://github.com/dev-centr/repo-drive.git"},
+		"sdlang-d": "0.10.6",
+		"taggedalgebraic": "0.11.24",
 		"text-engine-d": {"version":"9ed6d1d316c2bb1f43f30478f1ae08a0ff135d21","repository":"git+https://github.com/dlang-supplemental/text-engine-d.git"},
 		"tgc": "0.2.1",
+		"typst-d": {"version":"5e97dbd8e732d7e2aeca9e84ad1ba31414094463","repository":"git+https://github.com/dlang-supplemental/typst-d.git"},
+		"unit-threaded": "0.7.55",
 		"vello-d": "0.1.8"
 	}
 }

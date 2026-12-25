@@ -1,5 +1,12 @@
 = Meditation Changelog
 
+== 0.2.0 (2026-12-25)
+
+* Added `Language.typst` syntax highlighting and outline extraction via `typst-d` (`0.1.0+typst.0.15`).
+* Added live split Typst preview (`source/meditation/typst_pane.d`) rendering cached RGBA8 bitmaps via `dew` `imageBlit` with page navigation and flip-sides toggle.
+* Added generic version history drawer (`source/meditation/history_drawer.d`) powered by `repodrive.versioning.IVersionProvider` and `repodrive-vfsd` (with external Git client handoff and `LocalSnapshotAdapter` fallback).
+* Bumped `dui` to `~>0.7.0` and updated CI/Release workflows with Rust toolchain support for `typst-d`.
+
 == 0.1.0 (2026-12-23)
 
 * Initial release of Meditation on D + `dui` v0.2.0 + `dew` + `tgc` + `text-engine-d`.

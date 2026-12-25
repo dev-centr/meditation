@@ -20,6 +20,7 @@ enum Language : ubyte
     cpp,
     html,
     shell,
+    typst,
 }
 
 string languageLabel(Language lang) @safe @nogc pure nothrow
@@ -39,6 +40,7 @@ string languageLabel(Language lang) @safe @nogc pure nothrow
     case Language.cpp: return "C / C++";
     case Language.html: return "HTML / CSS";
     case Language.shell: return "Shell";
+    case Language.typst: return "Typst";
     }
 }
 
@@ -59,6 +61,7 @@ Language detectLanguage(string path, string firstLine = "") @safe pure
     case ".c", ".h", ".cpp", ".hpp", ".cc", ".cxx": return Language.cpp;
     case ".html", ".htm", ".xml", ".svg", ".css": return Language.html;
     case ".sh", ".bash", ".zsh", ".nu", ".fish": return Language.shell;
+    case ".typ": return Language.typst;
     default: break;
     }
     const bn = baseName(path).toLower;
@@ -270,7 +273,7 @@ private bool isKeyword(Language lang, const(char)[] word) @safe @nogc pure nothr
         }
     case Language.json, Language.kdl:
         return word == "true" || word == "false" || word == "null";
-    case Language.plain, Language.markdown, Language.asciidoc, Language.html:
+    case Language.plain, Language.markdown, Language.asciidoc, Language.html, Language.typst:
         return false;
     }
 }
@@ -307,6 +310,36 @@ Token[] tokenizeLine(Language lang, string line, LexState inState, out LexState 
         return null;
     if (lang == Language.plain)
         return [Token(0, cast(uint) line.length, TokenKind.plain)];
+
+    if (lang == Language.typst)
+    {
+        import typst.lexer : tokenizeTypstLine, TypstLexState, TypstTokenKind;
+        TypstLexState tst = inState == LexState.inBlockComment ? TypstLexState.inBlockComment : TypstLexState.normal;
+        auto raw = tokenizeTypstLine(line, tst, tst);
+        outState = tst == TypstLexState.inBlockComment ? LexState.inBlockComment : LexState.normal;
+        Token[] mapped;
+        foreach (tk; raw)
+        {
+            TokenKind mk = TokenKind.plain;
+            final switch (tk.kind)
+            {
+            case TypstTokenKind.plain: mk = TokenKind.plain; break;
+            case TypstTokenKind.heading: mk = TokenKind.heading; break;
+            case TypstTokenKind.keyword: mk = TokenKind.keyword; break;
+            case TypstTokenKind.funcCall: mk = TokenKind.type; break;
+            case TypstTokenKind.math: mk = TokenKind.type; break;
+            case TypstTokenKind.str: mk = TokenKind.str; break;
+            case TypstTokenKind.comment: mk = TokenKind.comment; break;
+            case TypstTokenKind.label: mk = TokenKind.number; break;
+            case TypstTokenKind.ref_: mk = TokenKind.keyword; break;
+            case TypstTokenKind.emphasis: mk = TokenKind.heading; break;
+            case TypstTokenKind.number: mk = TokenKind.number; break;
+            case TypstTokenKind.punctuation: mk = TokenKind.punctuation; break;
+            }
+            mapped ~= Token(tk.start, tk.length, mk);
+        }
+        return mapped;
+    }
 
     if (lang == Language.markdown || lang == Language.asciidoc)
     {
@@ -450,6 +483,13 @@ unittest
     assert(detectLanguage("bar.tsx") == Language.typescript);
     assert(detectLanguage("installer.kdl") == Language.kdl);
     assert(detectLanguage("notes.adoc") == Language.asciidoc);
+    assert(detectLanguage("paper.typ") == Language.typst);
+    assert(languageLabel(Language.typst) == "Typst");
+    {
+        LexState tst;
+        auto tt = tokenizeLine(Language.typst, "#let x = $a + b$ // hi", LexState.normal, tst);
+        assert(tt.length >= 3 && tt[0].kind == TokenKind.keyword && tt[$ - 1].kind == TokenKind.comment);
+    }
 
     LexState st;
     auto toks = tokenizeLine(Language.d, `int x = 42; // hi`, LexState.normal, st);

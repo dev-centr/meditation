@@ -122,6 +122,27 @@ OutlineSymbol[] extractOutline(CoWBuffer buf, Language lang) @trusted
 {
     OutlineSymbol[] outSyms;
     const total = min(buf.lineCount(), cast(size_t) 4000);
+    if (lang == Language.typst)
+    {
+        foreach (idx; 0 .. total)
+        {
+            const line = buf.lineText(idx).strip;
+            if (!line.length) continue;
+            if (line[0] == '=')
+            {
+                size_t lvl = 0;
+                while (lvl < line.length && line[lvl] == '=') lvl++;
+                if (lvl < line.length && line[lvl] == ' ')
+                    outSyms ~= OutlineSymbol(line[lvl .. $].strip, "H" ~ to!string(lvl), idx);
+            }
+            else if (line.length > 5 && line[0 .. 5] == "#let ")
+            {
+                outSyms ~= OutlineSymbol(line.length > 52 ? line[0 .. 52] ~ "…" : line, "let", idx);
+            }
+            if (outSyms.length >= 120) break;
+        }
+        return outSyms;
+    }
     if (lang == Language.markdown || lang == Language.asciidoc)
     {
         auto ast = new IncrementalAstCache();

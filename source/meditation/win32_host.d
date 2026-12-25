@@ -308,10 +308,63 @@ final class MeditationGdiBackend : RenderBackend
                     cmd.color.r, cmd.color.g, cmd.color.b, cmd.color.a, cmd.roundCap);
                 break;
             case DrawOp.ImageBlit:
+                blitRgba(cmd, surf.clip);
                 break;
             }
         }
         GdiFlush();
+    }
+
+    /// Blits straight RGBA8 pixels onto the BGRA DIB buffer with clipping & alpha blending.
+    private void blitRgba(const ref DrawCmd cmd, const RasterClip clip) @trusted nothrow
+    {
+        if (bits is null || cmd.srcW == 0 || cmd.srcH == 0 || cmd.w <= 0f || cmd.h <= 0f)
+            return;
+        const size_t needed = cast(size_t) cmd.srcW * cast(size_t) cmd.srcH * 4;
+        if (cmd.pixels.length < needed)
+            return;
+
+        const int dx0 = max(clip.x0, cast(int) cmd.x);
+        const int dy0 = max(clip.y0, cast(int) cmd.y);
+        const int dx1 = min(clip.x1, cast(int) (cmd.x + cmd.w));
+        const int dy1 = min(clip.y1, cast(int) (cmd.y + cmd.h));
+        if (dx0 >= dx1 || dy0 >= dy1)
+            return;
+
+        const float scaleX = cast(float) cmd.srcW / cmd.w;
+        const float scaleY = cast(float) cmd.srcH / cmd.h;
+        const float cmdAlpha = clamp(cmd.alpha, 0f, 1f);
+        const ubyte* src = cmd.pixels.ptr;
+        const int dstStride = cast(int) width;
+
+        for (int dy = dy0; dy < dy1; dy++)
+        {
+            const int sy = clamp(cast(int) ((dy - cmd.y) * scaleY), 0, cast(int) cmd.srcH - 1);
+            const size_t srcRow = cast(size_t) sy * cast(size_t) cmd.srcW * 4;
+            uint* dstRow = bits + cast(size_t) dy * dstStride;
+            for (int dx = dx0; dx < dx1; dx++)
+            {
+                const int sx = clamp(cast(int) ((dx - cmd.x) * scaleX), 0, cast(int) cmd.srcW - 1);
+                const size_t si = srcRow + cast(size_t) sx * 4;
+                const ubyte r = src[si];
+                const ubyte g = src[si + 1];
+                const ubyte b = src[si + 2];
+                const float a = (cast(float) src[si + 3] / 255.0f) * cmdAlpha;
+                if (a >= 0.996f)
+                {
+                    dstRow[dx] = (255u << 24) | (cast(uint) r << 16) | (cast(uint) g << 8) | cast(uint) b;
+                }
+                else if (a > 0.004f)
+                {
+                    const uint dp = dstRow[dx];
+                    const float inv = 1.0f - a;
+                    const uint outR = cast(uint) (r * a + ((dp >> 16) & 0xFF) * inv);
+                    const uint outG = cast(uint) (g * a + ((dp >> 8) & 0xFF) * inv);
+                    const uint outB = cast(uint) (b * a + (dp & 0xFF) * inv);
+                    dstRow[dx] = (255u << 24) | (outR << 16) | (outG << 8) | outB;
+                }
+            }
+        }
     }
 
     void blitTo(HDC targetDc) @trusted nothrow

@@ -193,6 +193,15 @@ private int runSelfTest() @trusted
     st.activeView = ActiveView.whatsNew;
     check("What's new in-app changelog");
 
+    st.openText("= Typst in Meditation\n\nInline math $E = m c^2$.\n", "paper.typ", false);
+    st.typstPreviewOpen = true;
+    check("Typst split preview pane");
+
+    st.historyOpen = true;
+    check("Typst split preview + generic History drawer");
+    st.historyOpen = false;
+    st.typstPreviewOpen = false;
+
     writeln(issuesTotal ? "SELF-TEST FAILED: " : "SELF-TEST PASSED: ", issuesTotal, " layout issue(s)");
     return issuesTotal ? 1 : 0;
 }

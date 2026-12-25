@@ -10,14 +10,18 @@ import dui.theme_paint : hintSurface, SurfaceRole;
 import meditation.buffer;
 import meditation.changelog_data;
 import meditation.editor_view;
+import meditation.history_drawer;
 import meditation.lexer;
 import meditation.settings;
+import meditation.typst_pane;
 import meditation.wrap_cache;
+import repodrive.vfs_client;
+import repodrive.versioning;
 import std.algorithm : clamp, max, min;
 import std.conv : to;
 import std.file : exists, thisExePath;
 import std.format : format;
-import std.path : buildPath;
+import std.path : buildPath, dirName;
 import std.string : strip;
 
 enum string embeddedInstallerKdl = import("installer.kdl");
@@ -86,6 +90,14 @@ final class MeditationState
     size_t settingsTab = 0; // 0=Editor, 1=Updates & Diagnostics, 2=What's new
 
     bool outlineOpen;
+    bool typstPreviewOpen;
+    bool historyOpen;
+    TypstPreviewState typstPreview;
+    IVersionProvider versionProvider;
+    VfsDaemonClient vfsDaemon;
+    RevisionEntry[] revisions;
+    string selectedRevId;
+    string historyNote;
     bool tier1Loaded;
     OutlineSymbol[] cachedOutline;
     ulong outlineVersion;
@@ -120,6 +132,7 @@ final class MeditationState
         lexer = new ViewportLexerCache(Language.plain);
         wrapCache = new SoftWrapCache();
         wrapCache.enabled = settings.wordWrapDefault;
+        typstPreview = new TypstPreviewState();
 
         app.bind(findQuery);
         initEssentials();
@@ -169,6 +182,12 @@ final class MeditationState
         anchorOffset = caretOffset;
         tier1Loaded = false;
         cachedOutline = null;
+        if (lang == Language.typst)
+        {
+            typstPreviewOpen = true;
+            typstPreview.compileIfDirty(buffer.fullText(), buffer.displayName(),
+                path.length ? dirName(path) : "", buffer.contentVersion(), true);
+        }
         activeView = ActiveView.editor;
         statusMessage = preview ? "Preview mode (read-only) — press i or Enter to edit" : ("Opened " ~ buffer.displayName());
         app.requestRebuild();
@@ -187,6 +206,11 @@ final class MeditationState
         anchorOffset = 0;
         tier1Loaded = false;
         cachedOutline = null;
+        if (lang == Language.typst)
+        {
+            typstPreviewOpen = true;
+            typstPreview.compileIfDirty(buffer.fullText(), buffer.displayName(), "", buffer.contentVersion(), true);
+        }
         activeView = ActiveView.editor;
         app.requestRebuild();
     }
@@ -533,6 +557,28 @@ final class MeditationState
         Widget[] rightKids = [
             HStack(modeKids).spacing(2).alignItems(AlignItems.Center),
             Separator(true).height(18),
+            StyledButton("Preview", typstPreviewOpen ? ButtonVariant.accent : ButtonVariant.plain, () @trusted {
+                typstPreviewOpen = !typstPreviewOpen;
+                if (typstPreviewOpen && lang == Language.typst)
+                    typstPreview.compileIfDirty(buffer.fullText(), buffer.displayName(), "", buffer.contentVersion(), true);
+                app.requestRebuild();
+            }),
+            StyledButton("History", historyOpen ? ButtonVariant.accent : ButtonVariant.plain, () @trusted {
+                historyOpen = !historyOpen;
+                if (historyOpen && versionProvider is null && buffer.filePath.length)
+                {
+                    auto d = dirName(buffer.filePath);
+                    versionProvider = autoDetectVersionProvider(d);
+                    if (versionProvider.providerKind() == "git")
+                    {
+                        vfsDaemon = new VfsDaemonClient(versionProvider.rootPath());
+                        vfsDaemon.ensureRunning(true);
+                    }
+                    revisions = versionProvider.listRevisions(60);
+                    if (revisions.length) selectedRevId = revisions[0].id;
+                }
+                app.requestRebuild();
+            }),
             VectorIconButton(lucideListTodo(), () @trusted {
                 outlineOpen = !outlineOpen;
                 if (outlineOpen) ensureTier1Loaded();
@@ -654,6 +700,50 @@ final class MeditationState
         }
 
         Widget contentRow = mainPane;
+        if (typstPreviewOpen && lang == Language.typst)
+        {
+            typstPreview.compileIfDirty(buffer.fullText(), buffer.displayName(), "", buffer.contentVersion(), false);
+            auto tp = TypstPreviewPaneWidget(typstPreview, isDark,
+                () @trusted { app.requestRebuild(); },
+                () @trusted { app.requestRebuild(); });
+            contentRow = typstPreview.previewOnLeft
+                ? HStack(tp, Separator(true), mainPane).flexGrow(1).clipContent(true).alignItems(AlignItems.Stretch)
+                : HStack(mainPane, Separator(true), tp).flexGrow(1).clipContent(true).alignItems(AlignItems.Stretch);
+        }
+        if (historyOpen)
+        {
+            auto hd = HistoryDrawerWidget(
+                versionProvider, revisions, selectedRevId, historyNote,
+                (string rv) @safe { selectedRevId = rv; historyNote = "Selected " ~ (rv.length > 7 ? rv[0 .. 7] : rv); app.requestRebuild(); },
+                () @trusted {
+                    if (versionProvider is null) { historyNote = "Open a file first."; app.requestRebuild(); return; }
+                    string nid, err;
+                    if (versionProvider.createCheckpoint("Meditation checkpoint", nid, err))
+                    {
+                        revisions = versionProvider.listRevisions(60);
+                        historyNote = "Checkpoint saved";
+                    }
+                    else historyNote = err;
+                    app.requestRebuild();
+                },
+                () @trusted {
+                    if (versionProvider is null || !selectedRevId.length || !buffer.filePath.length) return;
+                    string bkp, err;
+                    if (versionProvider.restorePath(selectedRevId, buffer.displayName(), bkp, err))
+                    {
+                        openDocument(buffer.filePath);
+                        historyNote = "Restored with backup";
+                    }
+                    else historyNote = err;
+                    app.requestRebuild();
+                },
+                () @trusted {
+                    if (versionProvider !is null) versionProvider.openInExternalClient(versionProvider.rootPath());
+                }
+            );
+            contentRow = HStack(contentRow, Separator(true), hd)
+                .flexGrow(1).width(Length.percent(100)).clipContent(true).alignItems(AlignItems.Stretch);
+        }
         if (outlineOpen)
         {
             ensureTier1Loaded();
