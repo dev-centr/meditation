@@ -5,7 +5,7 @@
 		"bindbc-loader": "1.1.5",
 		"bindbc-wgpu": "0.27.0",
 		"dew": "0.1.25",
-		"dui": "0.7.0",
+		"dui": "0.7.1",
 		"forge-auth": {"version":"8640634bc5c911c31fe11f4a88c853045dc223ac","repository":"git+https://github.com/dev-centr/forge-auth.git"},
 		"kdl": "0.2.1",
 		"prohelp": "0.8.0",
