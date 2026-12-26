@@ -12,7 +12,11 @@ import dew.backend.font : registerUiFontFamily, setDefaultUiFontFamily, setUiFon
 import dew.raster;
 import dew.resample : ImageFit, ResampleContext;
 import dui;
+import dui.whats_new : toWhatsNewReleases, WhatsNewActions;
+import dui.window.whats_new_window : showWhatsNewWindow;
 import meditation.app_state;
+import meditation.changelog_data : meditationChangelogReleases;
+import meditation.settings : meditationVersion;
 import meditation.ipc_resident;
 import std.algorithm : clamp, max, min;
 import std.conv : to;
@@ -374,6 +378,23 @@ final class MeditationGdiBackend : RenderBackend
     }
 }
 
+private void presentMeditationWhatsNewWindow(MeditationState state, void* parentHwnd) @trusted
+{
+    state.pendingWhatsNew = false;
+    WhatsNewActions acts;
+    acts.onOpenUrl = (string url) @safe {
+        if (state.onOpenUrl !is null)
+            state.onOpenUrl(url);
+    };
+    acts.onOpenSetting = (string) @safe {
+        state.settingsTab = 0;
+        state.activeView = ActiveView.settings;
+        state.app.requestRebuild();
+    };
+    showWhatsNewWindow(parentHwnd, "Meditation", meditationVersion,
+        toWhatsNewReleases(meditationChangelogReleases), acts, state.isDark);
+}
+
 private __gshared MeditationWin32Host gActiveHost;
 
 final class MeditationWin32Host
@@ -460,6 +481,9 @@ final class MeditationWin32Host
                 addTrayIcon();
             ShowWindow(hwnd, SW_SHOW);
             UpdateWindow(hwnd);
+            state.onShowWhatsNew = () @trusted { presentMeditationWhatsNewWindow(state, cast(void*) hwnd); };
+            if (state.pendingWhatsNew)
+                presentMeditationWhatsNewWindow(state, cast(void*) hwnd);
         }
 
         MSG msg;

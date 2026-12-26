@@ -1,5 +1,10 @@
 = Meditation Changelog
 
+== 2026-12-26
+
+* After an update, Meditation opens What's new in the shared edgeless close-only window instead of the in-app What's new view. Settings still keeps What's new for later visits.
+* Depends on `dui` `~>0.7.3`.
+
 == 0.2.0 (2026-12-25)
 
 * Added `Language.typst` syntax highlighting and outline extraction via `typst-d` (`0.1.0+typst.0.15`).

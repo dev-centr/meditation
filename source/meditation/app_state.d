@@ -6,6 +6,7 @@ import dew;
 import dew.inspect : auditLayout;
 import dui;
 import dui.icons_lucide;
+import dui.whats_new : toWhatsNewReleases, WhatsNewActions, WhatsNewCards;
 import dui.theme_paint : hintSurface, SurfaceRole;
 import meditation.buffer;
 import meditation.changelog_data;
@@ -110,8 +111,10 @@ final class MeditationState
     string statusMessage;
     bool isWarmDaemon;
     bool isDark = true;
+    bool pendingWhatsNew;
 
     void delegate(string url) @trusted onOpenUrl;
+    void delegate() @trusted onShowWhatsNew;
     void delegate(bool dark) @trusted onThemeChanged;
     void delegate() @trusted onRequestOpenFile;
     void delegate() @trusted onRequestHideToTray;
@@ -137,8 +140,7 @@ final class MeditationState
         app.bind(findQuery);
         initEssentials();
 
-        if (isUpgrade)
-            activeView = ActiveView.whatsNew;
+        pendingWhatsNew = isUpgrade;
     }
 
     private void initEssentials() @trusted
@@ -946,50 +948,17 @@ final class MeditationState
                 })
             ).width(Length.percent(100)).alignItems(AlignItems.Center),
         ];
-        foreach (ref rel; meditationChangelogReleases)
-        {
-            cards ~= hintSurface(
-                VStack(
-                    HStack(VectorIcon(&appIconMeditation, 18), Label("Meditation " ~ rel.version_, LabelStyle.caption))
-                        .spacing(8).alignItems(AlignItems.Center),
-                    Label("What's new in " ~ rel.version_, LabelStyle.title1),
-                    Label(rel.summary, LabelStyle.secondary).wrap(true)
-                ).spacing(6).padding(18).width(Length.percent(100)).alignItems(AlignItems.Start),
-                SurfaceRole.alertInfo, true, 10
-            );
-            foreach (ref item; rel.items)
-            {
-                const(IconGlyph)* ic = item.icon == "zap" ? lucideCpu()
-                    : item.icon == "wrap" ? lucideSlidersHorizontal()
-                    : item.icon == "zoom" ? lucideSearch()
-                    : item.icon == "eye" ? lucideInfo() : lucideSparkles();
-                Widget[] rightKids = [
-                    Label(item.title, LabelStyle.headline),
-                    Label(item.body, LabelStyle.secondary).wrap(true),
-                ];
-                if (item.settingTarget.length)
-                {
-                    rightKids ~= StyledButton(item.actionLabel.length ? item.actionLabel : "Open this setting",
-                        ButtonVariant.bordered, () @trusted {
-                            settingsTab = 0;
-                            activeView = ActiveView.settings;
-                            app.requestRebuild();
-                        });
-                }
-                cards ~= Card(
-                    HStack(
-                        hintSurface(VStack(VectorIcon(ic, 20)).padding(8).alignItems(AlignItems.Center),
-                            SurfaceRole.muted, false, 8),
-                        VStack(rightKids).spacing(4).flexGrow(1).alignItems(AlignItems.Start)
-                    ).spacing(12).alignItems(AlignItems.Start).width(Length.percent(100))
-                );
-            }
-            const url = rel.fullNotesUrl;
-            cards ~= HStack(
-                IconLabelButton(lucideExternalLink(), "Read the full release notes on " ~ rel.fullNotesHost,
-                    () @trusted { if (onOpenUrl !is null) onOpenUrl(url); }, ButtonVariant.plain)
-            ).alignItems(AlignItems.Center);
-        }
+        cards ~= StyledButton("Open What's new window", ButtonVariant.bordered, () @trusted {
+            if (onShowWhatsNew !is null) onShowWhatsNew();
+        });
+        WhatsNewActions acts;
+        acts.onOpenUrl = (string url) @safe { if (onOpenUrl !is null) onOpenUrl(url); };
+        acts.onOpenSetting = (string) @safe {
+            settingsTab = 0;
+            activeView = ActiveView.settings;
+            app.requestRebuild();
+        };
+        cards ~= WhatsNewCards("Meditation", toWhatsNewReleases(meditationChangelogReleases), acts);
         return ScrollView(VStack(cards).spacing(12).padding(24).width(Length.percent(100)).alignItems(AlignItems.Stretch))
             .flexGrow(1).width(Length.percent(100)).alignItems(AlignItems.Start);
     }
