@@ -233,6 +233,7 @@ final class MeditationGdiBackend : RenderBackend
         clipDepth = 0;
         path.begin();
         pushClip(0, 0, cast(int) width, cast(int) height);
+        applyDuiRasterPolicy(list.renderPolicy);
         auto surf = PixelSurface(cast(ubyte*) bits, width, height, width * 4, true, clipStack[0]); // BGRA!
         const bg = list.hasClearColor ? list.clearColor : clearColor;
         clearSurface(surf, bg.r, bg.g, bg.b, 255);
@@ -313,6 +314,13 @@ final class MeditationGdiBackend : RenderBackend
                 break;
             case DrawOp.ImageBlit:
                 blitRgba(cmd, surf.clip);
+                break;
+            case DrawOp.GlassRegion:
+                fillRoundedRectRaster(surf, cmd.x, cmd.y, cmd.w, cmd.h, cmd.cornerRadius,
+                    cmd.color.r, cmd.color.g, cmd.color.b, cmd.color.a, false, 0, 0, 0, 0, 0);
+                if (cmd.color2.a > 0)
+                    strokeRoundedRectRaster(surf, cmd.x, cmd.y, cmd.w, cmd.h, cmd.cornerRadius, 1f,
+                        cmd.color2.r, cmd.color2.g, cmd.color2.b, cmd.color2.a, false, 0, 0, 0, 0, 0);
                 break;
             }
         }
