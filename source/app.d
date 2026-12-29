@@ -12,6 +12,7 @@ import meditation.editor_view;
 import meditation.ipc_resident;
 import meditation.lexer;
 import meditation.settings;
+import meditation.structure_analysis;
 import meditation.wrap_cache;
 import std.conv : to;
 import std.file : exists;
@@ -36,6 +37,7 @@ int main(string[] args)
     bool headless;
     size_t targetLine;
     string fileArg;
+    string highlightArg;
 
     foreach (a; args[1 .. $])
     {
@@ -51,6 +53,8 @@ int main(string[] args)
         {
             try targetLine = to!size_t(a[7 .. $]); catch (Exception) {}
         }
+        else if (a.startsWith("--highlight="))
+            highlightArg = a[12 .. $];
         else if (!a.startsWith("-"))
             fileArg = a;
     }
@@ -58,7 +62,7 @@ int main(string[] args)
     if (showHelp)
     {
         writeln("Meditation ", meditationVersion, " — fast native code & text editor");
-        writeln("Usage: meditation [file] [--preview] [--line=N] [--daemon|--warm] [--quit-daemon] [--self-test] [--bench]");
+        writeln("Usage: meditation [file] [--preview] [--line=N] [--highlight=syntax|overlay|significance|combined] [--daemon|--warm] [--quit-daemon] [--self-test] [--bench]");
         return 0;
     }
     if (showVersion)
@@ -98,10 +102,44 @@ int main(string[] args)
     }
 
     auto state = new MeditationState(daemonMode);
+    if (highlightArg.length)
+        state.highlightMode = parseHighlightMode(highlightArg);
     if (fileArg.length)
         state.openDocument(fileArg, previewMode, targetLine);
     else if (!daemonMode)
-        state.openText("// Meditation v" ~ meditationVersion ~ "\n// Alt+Z toggles soft-wrap · Ctrl++/-/0 zooms · --preview opens read-only\nvoid main() {\n    auto greeting = \"hello\";\n}\n", "Welcome.d", false);
+    {
+        enum welcomeSample =
+            "// Meditation v" ~ meditationVersion ~ "\n"
+            ~ "// Alt+Z soft-wrap · Ctrl++/-/0 zoom · Ctrl+Shift+H cycles Syntax / Overlay / Significance / Combined\n"
+            ~ "import std.stdio;\n"
+            ~ "import std.format;\n"
+            ~ "\n"
+            ~ "string[] buildReport(const string[] rows, const string needle, bool enabled)\n"
+            ~ "{\n"
+            ~ "    if (!enabled) return null;\n"
+            ~ "    writeln(\"building report...\");\n"
+            ~ "\n"
+            ~ "    string[] outRows;\n"
+            ~ "    foreach (i, row; rows)\n"
+            ~ "    {\n"
+            ~ "        foreach (j, other; rows)\n"
+            ~ "        {\n"
+            ~ "            if (i != j && row.indexOf(needle) >= 0)\n"
+            ~ "                outRows ~= format(\"%s -> %s\", row, other);\n"
+            ~ "        }\n"
+            ~ "    }\n"
+            ~ "    write(outRows);\n"
+            ~ "    return outRows;\n"
+            ~ "}\n"
+            ~ "\n"
+            ~ "void main()\n"
+            ~ "{\n"
+            ~ "    auto data = [\"alpha\", \"beta\"];\n"
+            ~ "    auto report = buildReport(data, \"a\", true);\n"
+            ~ "    writeln(report.length);\n"
+            ~ "}\n";
+        state.openText(welcomeSample, "Welcome.d", false);
+    }
 
     version (MeditationWindowed)
     {
@@ -158,7 +196,20 @@ private int runSelfTest() @trusted
         stdout.flush();
     }
 
-    st.openText("// Sample D code\nmodule sample;\nstruct Point { int x; int y; }\nvoid main() {\n    auto p = Point(1, 2);\n}\n", "sample.d", true);
+    st.openText(
+        "import std.stdio;\n"
+        ~ "import std.format;\n"
+        ~ "void main() {\n"
+        ~ "    if (!ok) return;\n"
+        ~ "    writeln(\"trace\");\n"
+        ~ "    foreach (i; 0 .. n) {\n"
+        ~ "        foreach (j; 0 .. m) {\n"
+        ~ "            outBuf ~= format(\"%d\", i + j);\n"
+        ~ "        }\n"
+        ~ "    }\n"
+        ~ "    write(outBuf);\n"
+        ~ "}\n",
+        "sample.d", true);
     assert(st.buffer.readOnlyPreview);
     assert(!st.tier1Loaded);
     check("Raw preview mode (Tier 1 idle)");
@@ -169,23 +220,33 @@ private int runSelfTest() @trusted
     assert(st.wrapCache.enabled);
     check("Raw edit mode + soft-wrap ON");
 
+    st.highlightMode = HighlightMode.overlay;
+    check("Overlay highlight mode (fade + core boxes + underlights)");
+
+    st.highlightMode = HighlightMode.significance;
+    check("Significance highlight mode (cognitive-weight ink)");
+
+    st.highlightMode = HighlightMode.combined;
+    check("Combined highlight mode (ink + fade + boxes + underlights)");
+
     st.switchMode(EditorMode.enhanced);
     assert(st.tier1Loaded);
     check("Enhanced mode (Tier 1 loaded lazily)");
 
     st.outlineOpen = true;
-    check("Enhanced mode + Outline sidebar");
+    check("Enhanced mode + Outline sidebar + Combined badges");
 
     st.switchMode(EditorMode.form);
-    check("Form mode (notice banner + structural cards)");
+    check("Form mode (notice banner + structural cards + Combined badges)");
 
     st.switchMode(EditorMode.dsl);
     check("DSL mode (fallback banner)");
 
+    st.highlightMode = HighlightMode.syntax;
     st.outlineOpen = false;
     st.activeView = ActiveView.settings;
     st.settingsTab = 0;
-    check("Settings -> Editor + UniConfig link");
+    check("Settings -> Editor + Highlighting + UniConfig link");
 
     st.settingsTab = 1;
     check("Settings -> Updates & Diagnostics");
@@ -235,7 +296,12 @@ private int runBenchmark() @trusted
     }
     const tFrame = cast(double) (MonoTime.currTime - t2).total!"usecs" / 1000.0 / 30.0;
 
-    writeln(format("MEDITATION_BENCH lines=10000 open_index_ms=%.2f viewport_lex_ms=%.2f frame_resize_ms=%.2f tier1_idle=%s",
-        tOpen, tLex, tFrame, !st.tier1Loaded));
+    auto sa = new StructureAnalysisCache();
+    const t3 = MonoTime.currTime;
+    sa.ensureAnalyzed(buf, Language.d, 0);
+    const tAnalyze = cast(double) (MonoTime.currTime - t3).total!"usecs" / 1000.0;
+
+    writeln(format("MEDITATION_BENCH lines=10000 open_index_ms=%.2f viewport_lex_ms=%.2f frame_resize_ms=%.2f structure_analysis_ms=%.2f tier1_idle=%s",
+        tOpen, tLex, tFrame, tAnalyze, !st.tier1Loaded));
     return 0;
 }

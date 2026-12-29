@@ -21,6 +21,11 @@ struct MeditationSettings
     bool autoCheckUpdates = true;
     bool showWhatsNewAfterUpdate = true;
     string lastSeenChangelogVersion;
+    string highlightMode = "syntax";
+    bool overlayFadeBoilerplate = true;
+    bool overlayCoreBoxes = true;
+    bool overlayUnderlights = true;
+    float overlayBoilerplateFade = 0.62f;
 }
 
 string meditationDataDir() @trusted
@@ -84,6 +89,19 @@ MeditationSettings loadMeditationSettings(out bool isUpgrade) @trusted
                 s.showWhatsNewAfterUpdate = j["showWhatsNewAfterUpdate"].type == JSONType.true_;
             if ("lastSeenChangelogVersion" in j && j["lastSeenChangelogVersion"].type == JSONType.string)
                 s.lastSeenChangelogVersion = j["lastSeenChangelogVersion"].str;
+            if ("highlightMode" in j && j["highlightMode"].type == JSONType.string && j["highlightMode"].str.strip.length)
+                s.highlightMode = j["highlightMode"].str.strip;
+            if ("overlayFadeBoilerplate" in j)
+                s.overlayFadeBoilerplate = j["overlayFadeBoilerplate"].type == JSONType.true_;
+            if ("overlayCoreBoxes" in j)
+                s.overlayCoreBoxes = j["overlayCoreBoxes"].type == JSONType.true_;
+            if ("overlayUnderlights" in j)
+                s.overlayUnderlights = j["overlayUnderlights"].type == JSONType.true_;
+            if ("overlayBoilerplateFade" in j && (j["overlayBoilerplateFade"].type == JSONType.float_ || j["overlayBoilerplateFade"].type == JSONType.integer))
+            {
+                const f = j["overlayBoilerplateFade"].type == JSONType.float_ ? cast(float) j["overlayBoilerplateFade"].floating : cast(float) j["overlayBoilerplateFade"].integer;
+                s.overlayBoilerplateFade = clamp(f, 0.20f, 0.85f);
+            }
         }
     }
     catch (Exception)
@@ -121,6 +139,11 @@ void saveMeditationSettings(const ref MeditationSettings s) @trusted
             "autoCheckUpdates": JSONValue(s.autoCheckUpdates),
             "showWhatsNewAfterUpdate": JSONValue(s.showWhatsNewAfterUpdate),
             "lastSeenChangelogVersion": JSONValue(s.lastSeenChangelogVersion),
+            "highlightMode": JSONValue(s.highlightMode),
+            "overlayFadeBoilerplate": JSONValue(s.overlayFadeBoilerplate),
+            "overlayCoreBoxes": JSONValue(s.overlayCoreBoxes),
+            "overlayUnderlights": JSONValue(s.overlayUnderlights),
+            "overlayBoilerplateFade": JSONValue(cast(double) s.overlayBoilerplateFade),
         ]);
         write(p, j.toPrettyString());
     }

@@ -14,6 +14,7 @@ import meditation.editor_view;
 import meditation.history_drawer;
 import meditation.lexer;
 import meditation.settings;
+import meditation.structure_analysis;
 import meditation.typst_pane;
 import meditation.wrap_cache;
 import repodrive.vfs_client;
@@ -85,6 +86,9 @@ final class MeditationState
     CoWBuffer buffer;
     ViewportLexerCache lexer;
     SoftWrapCache wrapCache;
+    StructureAnalysisCache analysis;
+    HighlightMode highlightMode = HighlightMode.syntax;
+    OverlayLayers overlayLayers;
     Language lang = Language.plain;
     EditorMode mode = EditorMode.raw;
     ActiveView activeView = ActiveView.editor;
@@ -135,6 +139,14 @@ final class MeditationState
         lexer = new ViewportLexerCache(Language.plain);
         wrapCache = new SoftWrapCache();
         wrapCache.enabled = settings.wordWrapDefault;
+        analysis = new StructureAnalysisCache();
+        highlightMode = parseHighlightMode(settings.highlightMode);
+        overlayLayers = OverlayLayers(
+            settings.overlayFadeBoilerplate,
+            settings.overlayCoreBoxes,
+            settings.overlayUnderlights,
+            settings.overlayBoilerplateFade,
+        );
         typstPreview = new TypstPreviewState();
 
         app.bind(findQuery);
@@ -184,6 +196,7 @@ final class MeditationState
         anchorOffset = caretOffset;
         tier1Loaded = false;
         cachedOutline = null;
+        if (analysis !is null) analysis.clear();
         if (lang == Language.typst)
         {
             typstPreviewOpen = true;
@@ -208,6 +221,7 @@ final class MeditationState
         anchorOffset = 0;
         tier1Loaded = false;
         cachedOutline = null;
+        if (analysis !is null) analysis.clear();
         if (lang == Language.typst)
         {
             typstPreviewOpen = true;
@@ -222,6 +236,32 @@ final class MeditationState
         wrapCache.enabled = !wrapCache.enabled;
         statusMessage = wrapCache.enabled ? "Word wrap ON" : "Word wrap OFF";
         app.requestRebuild();
+    }
+
+    void setHighlightMode(HighlightMode next) @trusted
+    {
+        highlightMode = next;
+        settings.highlightMode = highlightModeKey(next);
+        saveMeditationSettings(settings);
+        if (highlightMode != HighlightMode.syntax && analysis !is null)
+            analysis.ensureAnalyzed(buffer, lang, scrollLine);
+        statusMessage = "Highlight: " ~ highlightModeLabel(next);
+        app.requestRebuild();
+    }
+
+    void cycleHighlightMode() @trusted
+    {
+        setHighlightMode(nextHighlightMode(highlightMode));
+    }
+
+    private void syncOverlaySettings() @trusted
+    {
+        settings.overlayFadeBoilerplate = overlayLayers.fadeBoilerplate;
+        settings.overlayCoreBoxes = overlayLayers.coreBoxes;
+        settings.overlayUnderlights = overlayLayers.underlights;
+        settings.overlayBoilerplateFade = clamp(overlayLayers.boilerplateFade, 0.20f, 0.85f);
+        overlayLayers.boilerplateFade = settings.overlayBoilerplateFade;
+        saveMeditationSettings(settings);
     }
 
     void setZoom(float z) @trusted
@@ -309,6 +349,11 @@ final class MeditationState
         if ((ev.alt && (ev.key == "z" || ev.key == "Z")) || ev.key == "F10")
         {
             toggleSoftWrap();
+            return true;
+        }
+        if (ev.ctrl && ev.shift && (ev.key == "h" || ev.key == "H"))
+        {
+            cycleHighlightMode();
             return true;
         }
         if (ev.ctrl && ev.key == ",")
@@ -559,6 +604,10 @@ final class MeditationState
         Widget[] rightKids = [
             HStack(modeKids).spacing(2).alignItems(AlignItems.Center),
             Separator(true).height(18),
+            StyledButton(highlightModeLabel(highlightMode),
+                highlightMode != HighlightMode.syntax ? ButtonVariant.accent : ButtonVariant.bordered,
+                () @trusted { cycleHighlightMode(); }),
+            Separator(true).height(18),
             StyledButton("Preview", typstPreviewOpen ? ButtonVariant.accent : ButtonVariant.plain, () @trusted {
                 typstPreviewOpen = !typstPreviewOpen;
                 if (typstPreviewOpen && lang == Language.typst)
@@ -677,17 +726,23 @@ final class MeditationState
             foreach (ref sym; cachedOutline)
             {
                 const ln = sym.line;
+                Widget[] rowKids = [Badge(sym.kind, BadgeVariant.outline)];
+                if (highlightMode != HighlightMode.syntax && analysis !is null)
+                {
+                    analysis.ensureAnalyzed(buffer, lang, ln);
+                    const li = analysis.lineInfo(ln);
+                    if (li.role == LineRole.hot || li.role == LineRole.boundary || li.role == LineRole.core || li.role == LineRole.boilerplate)
+                        rowKids ~= Badge(lineRoleLabel(li.role), li.role == LineRole.hot ? BadgeVariant.accent : BadgeVariant.outline);
+                }
+                rowKids ~= Label(sym.label, LabelStyle.body).flexGrow(1);
+                rowKids ~= StyledButton("L" ~ to!string(ln + 1), ButtonVariant.plain, () @trusted {
+                    scrollLine = ln;
+                    caretOffset = buffer.offsetAt(ln, 0);
+                    anchorOffset = caretOffset;
+                    switchMode(EditorMode.raw);
+                });
                 rows ~= Card(
-                    HStack(
-                        Badge(sym.kind, BadgeVariant.outline),
-                        Label(sym.label, LabelStyle.body).flexGrow(1),
-                        StyledButton("L" ~ to!string(ln + 1), ButtonVariant.plain, () @trusted {
-                            scrollLine = ln;
-                            caretOffset = buffer.offsetAt(ln, 0);
-                            anchorOffset = caretOffset;
-                            switchMode(EditorMode.raw);
-                        })
-                    ).spacing(8).alignItems(AlignItems.Center).width(Length.percent(100))
+                    HStack(rowKids).spacing(8).alignItems(AlignItems.Center).width(Length.percent(100))
                 );
             }
             mainPane = ScrollView(VStack(rows).spacing(8).padding(16).width(Length.percent(100)).alignItems(AlignItems.Stretch))
@@ -697,7 +752,8 @@ final class MeditationState
         {
             mainPane = CodeViewportWidget(
                 buffer, lexer, wrapCache, isDark, settings.fontFace, fontSize, lineH,
-                scrollLine, caretOffset, anchorOffset, findOpen ? findQuery.value : ""
+                scrollLine, caretOffset, anchorOffset, findOpen ? findQuery.value : "",
+                null, analysis, highlightMode, overlayLayers
             );
         }
 
@@ -755,12 +811,18 @@ final class MeditationState
             foreach (ref sym; cachedOutline)
             {
                 const ln = sym.line;
-                const shortLbl = sym.label.length > 20 ? sym.label[0 .. 19] ~ "…" : sym.label;
+                const shortLbl = sym.label.length > 18 ? sym.label[0 .. 17] ~ "…" : sym.label;
+                Widget[] rowKids = [Badge(sym.kind, BadgeVariant.outline)];
+                if (highlightMode != HighlightMode.syntax && analysis !is null)
+                {
+                    analysis.ensureAnalyzed(buffer, lang, ln);
+                    const li = analysis.lineInfo(ln);
+                    if (li.role == LineRole.hot || li.role == LineRole.boundary)
+                        rowKids ~= Badge(li.role == LineRole.hot ? "Hot" : "IO", li.role == LineRole.hot ? BadgeVariant.accent : BadgeVariant.outline);
+                }
+                rowKids ~= Label(shortLbl, LabelStyle.caption).flexGrow(1);
                 symRows ~= hintSurface(
-                    HStack(
-                        Badge(sym.kind, BadgeVariant.outline),
-                        Label(shortLbl, LabelStyle.caption).flexGrow(1)
-                    ).spacing(6).paddingXY(6, 4).alignItems(AlignItems.Center)
+                    HStack(rowKids).spacing(6).paddingXY(6, 4).alignItems(AlignItems.Center)
                         .width(Length.percent(100)).clipContent(true).focusable()
                         .onClick(() @trusted {
                             scrollLine = ln;
@@ -789,20 +851,30 @@ final class MeditationState
     private Widget buildStatusBar() @trusted
     {
         const lc = buffer.lineColAt(caretOffset);
-        const tierText = tier1Loaded ? "Tier 1 active" : "Tier 1 idle — 0% CPU";
+        const tierText = tier1Loaded ? "Tier 1 active" : "Tier 1 idle";
+        string sigReadout = "";
+        if (highlightMode != HighlightMode.syntax && analysis !is null)
+        {
+            analysis.ensureAnalyzed(buffer, lang, lc.line);
+            const li = analysis.lineInfo(lc.line);
+            sigReadout = li.reason.length
+                ? (lineRoleLabel(li.role) ~ " · " ~ li.reason)
+                : lineRoleLabel(li.role);
+        }
         return hintSurface(
             HStack(
                 Label(format("Ln %d, Col %d", lc.line + 1, lc.column + 1), LabelStyle.tertiary),
                 Label("·  " ~ buffer.encodingLabel ~ " · " ~ (buffer.eol == LineEnding.crlf ? "CRLF" : "LF"), LabelStyle.tertiary),
+                sigReadout.length ? Label("·  " ~ sigReadout, LabelStyle.tertiary) : Spacer().width(1),
                 statusMessage.length ? Label("·  " ~ statusMessage, LabelStyle.tertiary) : Spacer().width(1),
                 Spacer(),
                 Label(tierText, LabelStyle.tertiary),
-                StyledButton(wrapCache.enabled ? "Wrap: ON (Alt+Z)" : "Wrap: OFF (Alt+Z)", ButtonVariant.plain,
+                StyledButton(wrapCache.enabled ? "Wrap: ON" : "Wrap: OFF", ButtonVariant.plain,
                     () @trusted { toggleSoftWrap(); }),
                 StyledButton(format("%.0f%%", settings.userZoom * 100f), ButtonVariant.plain,
                     () @trusted { setZoom(1.0f); }),
                 Label("v" ~ meditationVersion, LabelStyle.tertiary)
-            ).spacing(10).paddingXY(12, 2).height(36f).clipContent(true).alignItems(AlignItems.Center).width(Length.percent(100)),
+            ).spacing(8).paddingXY(12, 2).height(36f).clipContent(true).alignItems(AlignItems.Center).width(Length.percent(100)),
             SurfaceRole.toolbar
         );
     }
@@ -848,6 +920,49 @@ final class MeditationState
                         StyledButton("−", ButtonVariant.bordered, () @trusted { setZoom(settings.userZoom - 0.1f); }),
                         StyledButton("100%", ButtonVariant.bordered, () @trusted { setZoom(1.0f); }),
                         StyledButton("+", ButtonVariant.bordered, () @trusted { setZoom(settings.userZoom + 0.1f); })
+                    ).spacing(8).alignItems(AlignItems.Center)
+                ),
+                Card(
+                    Label("Structure & Significance Highlighting", LabelStyle.title3),
+                    Label("Fade boilerplate noise, frame core logic in med-high grey boxes, and underlight hot loops & I/O boundaries (Ctrl+Shift+H).", LabelStyle.secondary),
+                    HStack(
+                        StyledButton("Syntax", highlightMode == HighlightMode.syntax ? ButtonVariant.accent : ButtonVariant.bordered, () @trusted { setHighlightMode(HighlightMode.syntax); }),
+                        StyledButton("Overlay", highlightMode == HighlightMode.overlay ? ButtonVariant.accent : ButtonVariant.bordered, () @trusted { setHighlightMode(HighlightMode.overlay); }),
+                        StyledButton("Significance", highlightMode == HighlightMode.significance ? ButtonVariant.accent : ButtonVariant.bordered, () @trusted { setHighlightMode(HighlightMode.significance); }),
+                        StyledButton("Combined", highlightMode == HighlightMode.combined ? ButtonVariant.accent : ButtonVariant.bordered, () @trusted { setHighlightMode(HighlightMode.combined); })
+                    ).spacing(8).alignItems(AlignItems.Center),
+                    CheckBox("Fade boilerplate & line ceremony", overlayLayers.fadeBoilerplate).onClick(() @trusted {
+                        overlayLayers.fadeBoilerplate = !overlayLayers.fadeBoilerplate;
+                        syncOverlaySettings();
+                        app.requestRebuild();
+                    }),
+                    CheckBox("Med-high grey boxes around core code", overlayLayers.coreBoxes).onClick(() @trusted {
+                        overlayLayers.coreBoxes = !overlayLayers.coreBoxes;
+                        syncOverlaySettings();
+                        app.requestRebuild();
+                    }),
+                    CheckBox("Sub-line color underlighting (hot loops & boundaries)", overlayLayers.underlights).onClick(() @trusted {
+                        overlayLayers.underlights = !overlayLayers.underlights;
+                        syncOverlaySettings();
+                        app.requestRebuild();
+                    }),
+                    HStack(
+                        Label(format("Boilerplate Fade: %.0f%%", overlayLayers.boilerplateFade * 100f), LabelStyle.body),
+                        StyledButton("−", ButtonVariant.bordered, () @trusted {
+                            overlayLayers.boilerplateFade = clamp(overlayLayers.boilerplateFade - 0.08f, 0.20f, 0.85f);
+                            syncOverlaySettings();
+                            app.requestRebuild();
+                        }),
+                        StyledButton("Default", ButtonVariant.bordered, () @trusted {
+                            overlayLayers.boilerplateFade = 0.62f;
+                            syncOverlaySettings();
+                            app.requestRebuild();
+                        }),
+                        StyledButton("+", ButtonVariant.bordered, () @trusted {
+                            overlayLayers.boilerplateFade = clamp(overlayLayers.boilerplateFade + 0.08f, 0.20f, 0.85f);
+                            syncOverlaySettings();
+                            app.requestRebuild();
+                        })
                     ).spacing(8).alignItems(AlignItems.Center)
                 ),
                 Card(
