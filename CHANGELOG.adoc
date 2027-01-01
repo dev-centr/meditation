@@ -1,5 +1,11 @@
 = Meditation Changelog
 
+== 2026-12-31
+
+=== Depend on dui 0.8.15 and dew 0.1.31
+
+* Bumped the DUB pins to `dui` `~>0.8.15` and `dew` `~>0.1.31`.
+
 == 2026-12-26
 
 * After an update, Meditation opens What's new in the shared edgeless close-only window instead of the in-app What's new view. Settings still keeps What's new for later visits.
