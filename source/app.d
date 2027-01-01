@@ -20,12 +20,45 @@ import std.format : format;
 import std.stdio : stdout, writeln;
 import std.string : startsWith, strip;
 import tgc.gcobj;
+import dui.cli_launch : CliLaunchSpec;
+import dui.window.cli_launch_window : cliLaunchNoticeFlag, runCliWithLaunchWindow, runServiceWithLaunchWindow;
 
 version (MeditationWindowed)
     version (Windows)
         import meditation.win32_host;
 
 int main(string[] args)
+{
+    // The notice relaunches this same binary. Handle that before the editor window.
+    if (args.length > 1 && args[1] == cliLaunchNoticeFlag)
+    {
+        CliLaunchSpec spec;
+        spec.toolName = "Meditation";
+        spec.designatedGuiTitle = "Meditation";
+        return runCliWithLaunchWindow(spec, () => 0);
+    }
+
+    bool daemonLaunch;
+    bool cliLaunch;
+    foreach (a; args[1 .. $])
+    {
+        if (a == "--daemon" || a == "--warm")
+            daemonLaunch = true;
+        if (a == "--version" || a == "-V" || a == "--help" || a == "-h"
+            || a == "--quit-daemon" || a == "--self-test" || a == "--bench" || a == "--headless")
+            cliLaunch = true;
+    }
+    CliLaunchSpec spec;
+    spec.toolName = "Meditation";
+    spec.designatedGuiTitle = "Meditation";
+    if (daemonLaunch)
+        return runServiceWithLaunchWindow(spec, () => runMeditation(args));
+    if (cliLaunch)
+        return runCliWithLaunchWindow(spec, () => runMeditation(args));
+    return runMeditation(args);
+}
+
+int runMeditation(string[] args)
 {
     bool showVersion;
     bool showHelp;

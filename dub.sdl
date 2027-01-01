@@ -3,9 +3,9 @@ description "Fast native Windows code and text editor with warm-resident launche
 authors "DevCentr contributors"
 copyright "Copyright (c) 2026 DevCentr"
 license "CSL-1.0-BCI"
-version "0.2.0"
+version "0.2.2"
 
-dependency "dui" version="~>0.8.15"
+dependency "dui" repository="git+https://github.com/dlang-supplemental/dui.git" version="85d22e355e6cb573d0178d89941fbc1efe15c79e"
 dependency "dew" version="~>0.1.31"
 dependency "tgc" version="~>0.2.0"
 dependency "text-engine-d" repository="git+https://github.com/dlang-supplemental/text-engine-d.git" version="9ed6d1d316c2bb1f43f30478f1ae08a0ff135d21"
