@@ -2,6 +2,10 @@
 
 == 2027-01-01
 
+=== Pointer cursor and hover tracking
+
+* The window now tracks mouse movement for hover, and clickable controls show the hand cursor.
+
 === Depend on DUI 0.8.20
 
 * Bumped the DUI pin to `0.8.20` so app borders stay untinted by default.
