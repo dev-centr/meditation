@@ -9,7 +9,7 @@ dependency "dui" repository="git+https://github.com/dlang-supplemental/dui.git" 
 dependency "dew" version="~>0.1.31"
 dependency "tgc" version="~>0.2.0"
 dependency "text-engine-d" repository="git+https://github.com/dlang-supplemental/text-engine-d.git" version="9ed6d1d316c2bb1f43f30478f1ae08a0ff135d21"
-dependency "app-essentials" version="~>0.2.0"
+dependency "app-essentials" version="~>0.3.2"
 dependency "typst-d" repository="git+https://github.com/dlang-supplemental/typst-d.git" version="5e97dbd8e732d7e2aeca9e84ad1ba31414094463"
 dependency "repo-drive" repository="git+https://github.com/dev-centr/repo-drive.git" version="f6c6c8954e7153935824450b9ce88fc43704b104"
 

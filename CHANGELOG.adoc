@@ -2,6 +2,10 @@
 
 == 2027-01-01
 
+=== App Updater launch gate
+
+* Uses app-essentials 0.3.2, so launch asks the suite App Updater and Check for updates talks to that service when it is running.
+
 === Pointer cursor and hover tracking
 
 * The window now tracks mouse movement for hover, and clickable controls show the hand cursor.

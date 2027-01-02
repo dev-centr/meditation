@@ -1,7 +1,8 @@
 {
 	"fileVersion": 1,
 	"versions": {
-		"app-essentials": "0.2.0",
+		"app-essentials": "0.3.2",
+		"app-essentials-d": "0.1.2",
 		"bindbc-loader": "1.1.5",
 		"bindbc-wgpu": "0.27.0",
 		"dew": "0.1.31",
